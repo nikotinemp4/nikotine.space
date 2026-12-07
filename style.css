@@ -25,9 +25,30 @@ body {
 }
 
 @keyframes colorchange {
-  0%   { color: white; }
-  50%  { color: black; }
-  100% { color: white; }
+  0% {
+    color: white;
+    text-shadow:
+      -12px -12px 0 #000,
+       12px -12px 0 #000,
+      -12px  12px 0 #000,
+       12px  12px 0 #000;
+  }
+  50% {
+    color: black;
+    text-shadow:
+      -12px -12px 0 #fff,
+       12px -12px 0 #fff,
+      -12px  12px 0 #fff,
+       12px  12px 0 #fff;
+  }
+  100% {
+    color: white;
+    text-shadow:
+      -12px -12px 0 #000,
+       12px -12px 0 #000,
+      -12px  12px 0 #000,
+       12px  12px 0 #000;
+  }
 }
 
 .flash {
