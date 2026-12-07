@@ -14,7 +14,12 @@ body {
   justify-content: center;
   align-items: center;
   text-align: center;
-  font-family: "Graen Metal", sans-serif;
+}
+
+@font-face {
+  font-family: "Graen Metal";
+  src: url("fonts/GraenMetal-Regular.otf") format("opentype");
+  font-display: swap;
 }
 
 @keyframes colorchange {
