@@ -14,19 +14,343 @@
     <input type="text" id="drawingInput" placeholder="ask questions">
   </div>
 
-  <div class="bottom-section">
+  <a id="profile" class="profile-box" target="_blank" rel="noopener noreferrer"></a>
+
+  <div class="gallery" id="gallery">
     <img src="images/fuck.jpg" alt="Bottom image">
   </div>
 
-  <script>
-    const jingle = new Audio('sounds/weird-route-jingle.mp3');
-    const input = document.getElementById('drawingInput');
+  <div id="lightbox" class="lightbox" hidden>
+    <img id="lightboxImg" alt="">
+  </div>
 
-    function playJingle() {
-      jingle.currentTime = 0;
-      jingle.play().catch(err => console.error("Audio error:", err));
-      document.body.innerHTML = '<div class="hero"><h1 class="flash">huh?</h1><p class="flash">what drawing?</p></div>';
-      document.title = 'soon';
+  <!-- Devourer of Gods -->
+  <div id="worm" class="worm" hidden></div>
+  <div id="deathScreen" class="death-screen" hidden>
+    <div class="death-text">You were slain...</div>
+    <div class="death-count" id="deathCount">5</div>
+  </div>
+
+  <video id="darkVideo" src="videos/dark_fountian.mp4" playsinline style="display:none;"></video>
+  <canvas id="chromaCanvas"></canvas>
+  
+  <script>
+    fetch('profile.json')
+      .then(res => {
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return res.json();
+      })
+      .then(data => {
+        const box = document.getElementById('profile');
+        if (data.url) box.href = data.url;
+        box.innerHTML = `
+          <img src="${data.avatar}" alt="${data.name} avatar" class="avatar">
+          <div class="flash">${data.name}</div>
+          <div class="handle">${data.handle}</div>
+          <p>${data.bio}</p>
+        `;
+      })
+      .catch(err => {
+        console.error('Profile JSON error:', err);
+      });
+
+    const jingle = new Audio('sounds/weird-route-jingle.mp3');
+
+    // Background music
+    const bgm = new Audio('sounds/bg-music.mp3');
+    bgm.loop = true;
+    bgm.volume = 0.5;
+    let bgmStarted = false;
+    let bgmLocked = false;      // true once the Devourer has taken over the music
+    let darkWorldActive = false;
+
+    function startBgm() {
+      if (bgmStarted || bgmLocked) return;
+      bgmStarted = true;
+      bgm.play().catch(err => {
+        console.error('BGM error:', err);
+        bgmStarted = false; // try again on the next interaction
+      });
+    }
+    ['pointerdown', 'keydown', 'touchstart'].forEach(evt =>
+      document.addEventListener(evt, startBgm, { once: false })
+    );
+
+    // Mute bg music while a text-bar event is playing, restore after
+    function muteBgm()   { bgm.muted = true; }
+    function unmuteBgm() { bgm.muted = false; }
+    jingle.addEventListener('ended', unmuteBgm);
+
+    // Swap to the dark world track (only once)
+    function switchToDarkWorldMusic() {
+      if (darkWorldActive || bgmLocked) return;
+      darkWorldActive = true;
+      bgm.src = 'sounds/bg_music_dw.mp3';
+      bgm.currentTime = 0;
+      bgm.play().catch(err => console.error('DW music error:', err));
+    }
+
+    // Smoothly change an audio element's volume
+    function fadeVolume(audio, to, ms, onDone) {
+      const from = audio.volume;
+      const t0 = performance.now();
+      function step(now) {
+        const p = Math.min((now - t0) / ms, 1);
+        audio.volume = Math.max(0, Math.min(1, from + (to - from) * p));
+        if (p < 1) requestAnimationFrame(step);
+        else if (onDone) onDone();
+      }
+      requestAnimationFrame(step);
+    }
+
+    const input = document.getElementById('drawingInput');
+    const video = document.getElementById('darkVideo');
+    const canvas = document.getElementById('chromaCanvas');
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+
+    // ---- Works album ----
+    // Shows works/work1.jpg through works/work40.jpg
+    const WORK_COUNT = 40;
+    const workImages = Array.from({ length: WORK_COUNT }, (_, i) => `works/work${i + 1}.jpg`);
+
+    const gallery = document.getElementById('gallery');
+    const lightbox = document.getElementById('lightbox');
+    const lightboxImg = document.getElementById('lightboxImg');
+
+    function openWorks() {
+      gallery.innerHTML = '';
+      gallery.classList.add('album');
+      workImages.forEach(src => {
+        const img = document.createElement('img');
+        img.src = src;
+        img.alt = 'work';
+        img.loading = 'lazy';
+        img.addEventListener('click', () => openLightbox(src));
+        img.addEventListener('error', () => img.remove()); // skips files that don't exist
+        gallery.appendChild(img);
+      });
+      gallery.scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function openLightbox(src) {
+      lightboxImg.src = src;
+      lightbox.hidden = false;
+    }
+
+    function closeLightbox() {
+      lightbox.hidden = true;
+      lightboxImg.src = '';
+    }
+
+    lightbox.addEventListener('click', closeLightbox);
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && !lightbox.hidden) closeLightbox();
+    });
+
+    // ---- Devourer of Gods ----
+    const DOG_HEAD = 'images/dog_head.png';
+    const DOG_BODY = 'images/dog_body.png';   // optional
+    const DOG_TAIL = 'images/dog_tail.png';   // optional
+    const DOG_BODY_COUNT = 14;                // how many body segments
+    const DOG_SIZE = { head: 150, body: 120, tail: 120 }; // sprite heights in px
+    const DOG_SEG_DELAY_MS = 55;              // lower = segments packed tighter
+    const DOG_ROTATION_OFFSET = 0;            // degrees, body + tail (0 = sprite faces right)
+    const DOG_HEAD_OFFSET = 25;               // degrees, head only: raise = turn clockwise, lower = counter-clockwise
+    const DOG_TURN_SMOOTH = 0.25;             // body/tail turning, 0-1, lower = softer
+    const DOG_HEAD_SMOOTH = 0.35;             // head turning toward the cursor, 0-1, 1 = instant
+    const DOG_MAX_SPEED = 1300;               // px/s
+    const DOG_ACCEL = 1600;                   // px/s^2
+    const DOG_TURN_RATE = 150;                // deg/s the head can steer at the start
+    const DOG_TURN_RAMP = 120;                // extra deg/s per second, so it homes in tighter over time
+    const DOG_HIT_RADIUS = 45;                // px from the cursor that counts as a hit
+    const DOG_MAX_CHASE_MS = 8000;            // safety: force the hit after this long
+    const DEATH_SECONDS = 5;
+
+    // Devourer sounds
+    const scareSound = new Audio('sounds/scare-wav.mp3');
+    const hurtSound = new Audio('sounds/terraria-male-player-hurt-sound.mp3');
+    const collapseMusic = new Audio('music/Universal_Collapse.mp3');
+    collapseMusic.loop = true;
+    collapseMusic.volume = 0;
+    const COLLAPSE_VOLUME = 0.7;     // final volume of the boss music (0-1)
+    const COLLAPSE_FADE_IN_MS = 2000;
+    const COLLAPSE_FADE_OUT_MS = 4000;
+
+    const worm = document.getElementById('worm');
+    const deathScreen = document.getElementById('deathScreen');
+    const deathCount = document.getElementById('deathCount');
+
+    let slain = false;
+    let mouseX = innerWidth / 2;
+    let mouseY = innerHeight / 2;
+    window.addEventListener('pointermove', e => {
+      mouseX = e.clientX;
+      mouseY = e.clientY;
+    });
+
+    function buildWorm() {
+      worm.innerHTML = '';
+      const parts = [
+        { src: DOG_HEAD, h: DOG_SIZE.head },
+        ...Array.from({ length: DOG_BODY_COUNT }, () => ({ src: DOG_BODY, h: DOG_SIZE.body })),
+        { src: DOG_TAIL, h: DOG_SIZE.tail }
+      ];
+      return parts.map(p => {
+        const img = new Image();
+        img.src = p.src;
+        img.alt = '';
+        img.style.height = p.h + 'px';
+        img.addEventListener('error', () => { img.style.display = 'none'; });
+        worm.appendChild(img);
+        return img;
+      });
+    }
+
+    // Position on the head's path at time t (interpolated between recorded points)
+    function sampleAt(history, t) {
+      const last = history.length - 1;
+      if (t <= history[0].t) return history[0];
+      if (t >= history[last].t) return history[last];
+      for (let k = last; k > 0; k--) {
+        if (history[k - 1].t <= t) {
+          const a = history[k - 1], b = history[k];
+          const f = (t - a.t) / (b.t - a.t || 1);
+          return { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f };
+        }
+      }
+      return history[0];
+    }
+
+    function placeSeg(img, x, y, angle, offset = DOG_ROTATION_OFFSET) {
+      const w = img.offsetWidth || img.naturalWidth || 0;
+      const h = img.offsetHeight || img.naturalHeight || 0;
+      img.style.transformOrigin = '50% 50%';
+      img.style.transform =
+        `translate(${x - w / 2}px, ${y - h / 2}px) rotate(${angle + offset}deg)`;
+    }
+
+    async function summonDevourer() {
+      if (slain) return;
+      slain = true;
+      input.blur();
+      input.disabled = true;
+
+      const segs = buildWorm();
+      await Promise.all(segs.map(img =>
+        img.complete ? null : new Promise(r => { img.onload = img.onerror = r; })
+      ));
+      worm.hidden = false;
+
+      // Sounds: scare hit, stop the normal music, fade in the boss music
+      scareSound.currentTime = 0;
+      scareSound.play().catch(err => console.error('Scare sound error:', err));
+
+      bgmLocked = true;
+      fadeVolume(bgm, 0, 500, () => bgm.pause());
+
+      collapseMusic.currentTime = 0;
+      collapseMusic.play().catch(err => console.error('Collapse music error:', err));
+      fadeVolume(collapseMusic, COLLAPSE_VOLUME, COLLAPSE_FADE_IN_MS);
+
+      // Start off-screen on a random side, aimed roughly at the cursor
+      const W = innerWidth, H = innerHeight, margin = 400;
+      const starts = [
+        { x: -margin,           y: Math.random() * H },
+        { x: W + margin,        y: Math.random() * H },
+        { x: Math.random() * W, y: -margin },
+        { x: Math.random() * W, y: H + margin }
+      ];
+      const S = starts[Math.floor(Math.random() * 4)];
+
+      let hx = S.x, hy = S.y;
+      let heading = Math.atan2(mouseY - hy, mouseX - hx) + (Math.random() < 0.5 ? -1 : 1) * 0.7;
+      let speed = 500;
+
+      const history = [];
+      const keepMs = segs.length * DOG_SEG_DELAY_MS + 300;
+      const angles = segs.map(() => 0);
+      const t0 = performance.now();
+      let last = t0;
+
+      function frame(now) {
+        const dt = Math.max(0, Math.min((now - last) / 1000, 0.05));
+        last = now;
+        const elapsed = (now - t0) / 1000;
+
+        // Steer the head toward the live cursor with a limited turn rate (it swoops and loops back)
+        const dx = mouseX - hx, dy = mouseY - hy;
+        const dist = Math.hypot(dx, dy);
+        let diff = Math.atan2(dy, dx) - heading;
+        diff = Math.atan2(Math.sin(diff), Math.cos(diff));
+        const maxTurn = (DOG_TURN_RATE + DOG_TURN_RAMP * elapsed) * Math.PI / 180 * dt;
+        heading += Math.max(-maxTurn, Math.min(maxTurn, diff));
+        speed = Math.min(DOG_MAX_SPEED, speed + DOG_ACCEL * dt);
+        hx += Math.cos(heading) * speed * dt;
+        hy += Math.sin(heading) * speed * dt;
+
+        history.push({ t: now, x: hx, y: hy });
+        while (history.length > 2 && history[1].t < now - keepMs) history.shift();
+
+        // Where each segment is right now (a little further back along the path each time)
+        const pts = segs.map((_, i) => sampleAt(history, now - i * DOG_SEG_DELAY_MS));
+
+        segs.forEach((img, i) => {
+          const me = pts[i];
+          let vx, vy;
+          if (i === 0) {
+            // head: always face the cursor, wherever it is
+            vx = mouseX - me.x;
+            vy = mouseY - me.y;
+          } else {
+            // body/tail: face the segment ahead
+            vx = pts[i - 1].x - me.x;
+            vy = pts[i - 1].y - me.y;
+          }
+
+          if (Math.hypot(vx, vy) > 0.5) {
+            const target = Math.atan2(vy, vx) * 180 / Math.PI;
+            const d = ((target - angles[i] + 540) % 360) - 180; // shortest way round
+            const next = angles[i] + d * (i === 0 ? DOG_HEAD_SMOOTH : DOG_TURN_SMOOTH);
+            if (Number.isFinite(next)) angles[i] = next;
+          }
+          placeSeg(img, me.x, me.y, angles[i], i === 0 ? DOG_HEAD_OFFSET : DOG_ROTATION_OFFSET);
+        });
+
+        if (dist < DOG_HIT_RADIUS || now - t0 > DOG_MAX_CHASE_MS) crash();
+        else requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+    }
+
+    function crash() {
+      document.documentElement.classList.add('no-cursor'); // invisible cursor png
+      worm.hidden = true;
+
+      // Hurt sound when the cursor is hit, boss music fades out as the DOG disappears
+      hurtSound.currentTime = 0;
+      hurtSound.play().catch(err => console.error('Hurt sound error:', err));
+      fadeVolume(collapseMusic, 0, COLLAPSE_FADE_OUT_MS, () => collapseMusic.pause());
+
+      document.querySelectorAll('.hero, .gallery').forEach(el => el.classList.add('shake'));
+      setTimeout(showDeathScreen, 450);
+    }
+
+    function showDeathScreen() {
+      deathScreen.hidden = false;
+      void deathScreen.offsetWidth;            // lets the fade-in transition run
+      deathScreen.classList.add('show');
+
+      let n = DEATH_SECONDS;
+      deathCount.textContent = n;
+      const timer = setInterval(() => {
+        n--;
+        if (n <= 0) {
+          clearInterval(timer);
+          location.reload();
+        } else {
+          deathCount.textContent = n;
+        }
+      }, 1000);
     }
 
     input.addEventListener('keydown', function(event) {
@@ -35,11 +359,72 @@
 
         if (text === 'when are you gonna get back to drawing?') {
           playJingle();
+        } else if (text === 'dark world') {
+          input.value = '';
+          triggerDarkWorld();
+        } else if (text === 'works') {
+          input.value = '';
+          openWorks();
+        } else if (text === 'devourer of gods') {
+          input.value = '';
+          summonDevourer();
         } else if (text !== '') {
           input.value = '';
-          input.placeholder = 'sent';
+          input.placeholder = 'it doesnt actually send anything lmao';
         }
       }
+    });
+
+    function playJingle() {
+      muteBgm();
+      jingle.currentTime = 0;
+      jingle.play().catch(err => console.error("Audio error:", err));
+      const hero = document.querySelector('.hero');
+      if (hero) {
+        hero.innerHTML = '<h1 class="flash">huh?</h1><p class="flash">what drawing?</p>';
+      } else {
+        document.body.innerHTML = '<div class="hero"><h1 class="flash">huh?</h1><p class="flash">what drawing?</p></div>';
+      }
+      document.title = 'soon';
+    }
+
+    function triggerDarkWorld() {
+      muteBgm();
+      canvas.style.display = 'block';
+      video.currentTime = 0;
+      video.play().catch(err => console.error("Video error:", err));
+      requestAnimationFrame(renderChromaFrame);
+    }
+
+    function renderChromaFrame() {
+      if (video.paused || video.ended) return;
+
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+      const frame = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      const data = frame.data;
+
+      for (let i = 0; i < data.length; i += 4) {
+        const r = data[i];
+        const g = data[i + 1];
+        const b = data[i + 2];
+
+        if (g > 110 && g > r * 1.4 && g > b * 1.4) {
+          data[i + 3] = 0;
+        }
+      }
+
+      ctx.putImageData(frame, 0, 0);
+      requestAnimationFrame(renderChromaFrame);
+    }
+
+    video.addEventListener('ended', () => {
+      canvas.style.display = 'none';
+      switchToDarkWorldMusic();
+      unmuteBgm();
+      document.documentElement.classList.add('dark-world');
     });
   </script>
 
