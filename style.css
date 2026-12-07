@@ -31,10 +31,10 @@ body {
 }
 
 .flash {
-  animation: colorchange 0.1s steps(1) infinite;
+  animation: colorchange 0.8s steps(1) infinite;
     text-shadow:
-    -2px -2px 0 #000,
-     2px -2px 0 #000,
-    -2px  2px 0 #000,
-     2px  2px 0 #000;
+    -12px -12px 0 #000,
+     12px -12px 0 #000,
+    -12px  12px 0 #000,
+     12px  12px 0 #000;
 }
