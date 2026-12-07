@@ -5,7 +5,6 @@
 }
 
 body {
-  font-family: "Graen Metal", sans-serif;
   background-image: url("images/bg.gif");
   background-repeat: repeat;
   margin: 0;
@@ -15,6 +14,7 @@ body {
   justify-content: center;
   align-items: center;
   text-align: center;
+  font-family: "Graen Metal", sans-serif;
 }
 
 @keyframes colorchange {
