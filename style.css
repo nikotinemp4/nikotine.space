@@ -11,5 +11,5 @@ body {
 }
 
 .flash {
-  animation: colorchange 2s infinite;
+  animation: colorchange 0.5s infinite;
 }
