@@ -5,13 +5,13 @@
     url("fonts/graen-metal.otf") format("opentype");
   font-display: swap;
 }
-
+ 
 @font-face {
   font-family: "Terraria";
   src: url("fonts/Terraria.otf") format("opentype");
   font-display: swap;
 }
-
+ 
 body {
   background-image: url("images/bg.gif");
   background-repeat: repeat;
@@ -21,7 +21,7 @@ body {
   font-size: 72px;
   overflow-x: hidden;
 }
-
+ 
 @keyframes colorchange {
   0% {
     color: white;
@@ -48,11 +48,11 @@ body {
        4px  4px 0 #000;
   }
 }
-
+ 
 .flash {
   animation: colorchange 0.5s steps(1) infinite;
 }
-
+ 
 body::after {
   content: "";
   position: fixed;
@@ -62,13 +62,14 @@ body::after {
   height: 100vh;
   pointer-events: none;
   z-index: 9999;
+  transition: opacity 0.8s ease;
   background: radial-gradient(
     circle,
     rgba(0, 0, 0, 0) 50%,
     rgba(0, 0, 0, 0.85) 100%
   );
 }
-
+ 
 .hero {
   min-height: 100vh;
   display: flex;
@@ -79,7 +80,7 @@ body::after {
   padding: 40px 20px;
   box-sizing: border-box;
 }
-
+ 
 input {
   font-family: inherit;
   font-size: 32px;
@@ -90,7 +91,7 @@ input {
   border: 4px solid #000;
   outline: none;
 }
-
+ 
 .gallery {
   display: flex;
   flex-direction: column;
@@ -98,14 +99,14 @@ input {
   gap: 48px;
   padding: 40px 20px 100px;
 }
-
+ 
 .gallery img {
   max-width: 90vw;
   height: auto;
   display: block;
   border: 4px solid #000;
 }
-
+ 
 .profile-box {
   display: block;
   text-decoration: none;
@@ -124,7 +125,7 @@ input {
   z-index: 100;
   cursor: pointer;
 }
-
+ 
 .profile-box .avatar {
   width: 96px;
   height: 96px;
@@ -135,7 +136,7 @@ input {
   margin-left: auto;
   margin-right: auto;
 }
-
+ 
 .profile-box .flash {
   font-size: 24px;
   text-shadow:
@@ -144,18 +145,18 @@ input {
     -2px  2px 0 #000,
      2px  2px 0 #000;
 }
-
+ 
 .profile-box .handle {
   font-size: 16px;
   opacity: 0.75;
   margin-bottom: 8px;
 }
-
+ 
 .profile-box p {
   font-size: 16px;
   margin: 0;
 }
-
+ 
 #chromaCanvas {
   position: fixed;
   top: 0;
@@ -167,12 +168,12 @@ input {
   z-index: 9998;
   display: none;
 }
-
+ 
 html.dark-world {
   filter: invert(1) sepia(1);
   transition: filter 0.6s ease;
 }
-
+ 
 @media (max-width: 900px) {
   .profile-box {
     position: static;
@@ -182,7 +183,7 @@ html.dark-world {
 [hidden] {
   display: none !important;
 }
-
+ 
 .works {
   position: fixed;
   inset: 0;
@@ -192,7 +193,7 @@ html.dark-world {
   padding: 90px 30px 50px;
   box-sizing: border-box;
 }
-
+ 
 .works-close {
   position: fixed;
   top: 20px;
@@ -207,7 +208,7 @@ html.dark-world {
   cursor: pointer;
   z-index: 210;
 }
-
+ 
 .works-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
@@ -215,7 +216,7 @@ html.dark-world {
   max-width: 1300px;
   margin: 0 auto;
 }
-
+ 
 .works-grid img {
   width: 100%;
   aspect-ratio: 1 / 1;
@@ -226,13 +227,13 @@ html.dark-world {
   cursor: zoom-in;
   transition: transform 0.2s ease;
 }
-
+ 
 .works-grid img:hover {
   transform: scale(1.08);
   position: relative;
   z-index: 2;
 }
-
+ 
 .lightbox {
   position: fixed;
   inset: 0;
@@ -243,7 +244,7 @@ html.dark-world {
   justify-content: center;
   cursor: zoom-out;
 }
-
+ 
 .lightbox img {
   max-width: 94vw;
   max-height: 94vh;
@@ -259,7 +260,7 @@ html.dark-world {
   padding: 40px 40px 100px;
   box-sizing: border-box;
 }
-
+ 
 .gallery.album img {
   width: 100%;
   max-width: 100%;
@@ -269,13 +270,13 @@ html.dark-world {
   box-shadow: 6px 6px 0 #000;
   transition: transform 0.2s ease;
 }
-
+ 
 .gallery.album img:hover {
   transform: scale(1.08);
   position: relative;
   z-index: 2;
 }
-
+ 
 /* ---- Devourer of Gods ---- */
 .worm img {
   position: fixed;
@@ -288,7 +289,7 @@ html.dark-world {
   transform: translate(-9999px, -9999px);
   will-change: transform;
 }
-
+ 
 @keyframes shake {
   0%, 100% { transform: translate(0, 0); }
   20% { transform: translate(-14px, 8px); }
@@ -296,16 +297,16 @@ html.dark-world {
   60% { transform: translate(-9px, -6px); }
   80% { transform: translate(8px, 7px); }
 }
-
+ 
 .shake {
   animation: shake 0.45s ease-out;
 }
-
+ 
 html.no-cursor,
 html.no-cursor * {
   cursor: url("images/invisible.png"), none !important;
 }
-
+ 
 .death-screen {
   position: fixed;
   inset: 0;
@@ -318,11 +319,11 @@ html.no-cursor * {
   background: rgba(0, 0, 0, 0);
   transition: background 0.8s ease;
 }
-
+ 
 .death-screen.show {
   background: rgba(0, 0, 0, 0.5);
 }
-
+ 
 .death-text,
 .death-count {
   font-family: "Terraria", "Graen Metal", sans-serif;
@@ -335,17 +336,102 @@ html.no-cursor * {
     -4px  4px 0 #000,
      4px  4px 0 #000;
 }
-
+ 
 .death-text {
   font-size: clamp(36px, 9vw, 96px);
 }
-
+ 
 .death-count {
   font-size: clamp(28px, 6vw, 56px);
   margin-top: 12px;
 }
-
+ 
 .death-screen.show .death-text,
 .death-screen.show .death-count {
   opacity: 1;
 }
+ 
+/* ---- Devourer effects: purple vignette + star particles ---- */
+html.dog-active body::after {
+  opacity: 0;                      /* hides the normal black vignette */
+}
+ 
+#dogVignette {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  z-index: 9999;
+  opacity: 0;
+  transition: opacity 0.8s ease;
+  background: radial-gradient(
+    circle,
+    rgba(0, 0, 0, 0) 90%,
+    rgba(130, 30, 210, 0.9) 100%
+  );
+}
+ 
+html.dog-active #dogVignette {
+  opacity: 1;
+}
+ 
+#starCanvas {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  z-index: 9996;
+}
+ 
+/* ---- Devourer: turn whites purple ---- */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  background: #a855f7;          /* what pure white turns into */
+  mix-blend-mode: multiply;     /* white -> purple, black stays black */
+  pointer-events: none;
+  z-index: 9995;                /* under the stars (9996) and worm (9997) */
+  opacity: 0;
+  transition: opacity 0.8s ease;
+}
+ 
+html.dog-active body::before {
+  opacity: 1;
+}
+ 
+/* the dark world invert would turn the purple greenish, so drop it during the fight */
+html.dark-world.dog-active {
+  filter: none;
+}
+ 
+/* ---- Nullscape ---- */
+.gift {
+  position: fixed;
+  object-fit: contain;
+  z-index: 150;          /* above the page and profile box */
+  user-select: none;
+}
+ 
+.gold-glow {
+  color: #ffd700;
+  animation: goldglow 1.2s ease-in-out infinite alternate;
+}
+ 
+@keyframes goldglow {
+  from { text-shadow: 0 0 10px #ffd700, 0 0 20px #ffb300; }
+  to   { text-shadow: 0 0 20px #fff2a8, 0 0 50px #ffd700, 0 0 80px #ffb300; }
+}
+ 
+.mart {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 160;          /* above the gifts */
+  pointer-events: none;  /* so he doesn't block collecting */
+}
+ 
